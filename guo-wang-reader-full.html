@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717">
+<title>Guo & Wang — Book Reader</title>
+<style>
+:root{--bg:#171717;--panel:#222;--paper:#f4ecd9;--ink:#30291f;--muted:#aaa;--accent:#c49a63}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font:15px/1.5 Georgia,serif;min-height:100vh}
+button,input{font:inherit}button{border:1px solid #555;background:#292929;color:#eee;border-radius:10px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.35;cursor:default}
+.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #333;font-family:system-ui,sans-serif}
+.brand{font-weight:700;letter-spacing:.04em}.tools{display:flex;gap:8px;align-items:center}
+main{max-width:1100px;margin:auto;padding:18px 14px 24px}
+.welcome{max-width:600px;margin:12vh auto;text-align:center;font-family:system-ui,sans-serif}.welcome h1{font:normal 34px Georgia,serif;margin-bottom:8px}.welcome p{color:#bbb}
+.primary{background:var(--accent);border-color:var(--accent);color:#21180e;font-weight:700}
+#file{display:none}.stage{display:none;align-items:center;justify-content:center;gap:14px;min-height:70vh}
+.book{width:min(760px,calc(100vw - 32px));height:min(690px,calc(100dvh - 180px));min-height:440px;position:relative;perspective:1800px;filter:drop-shadow(0 18px 24px #0008)}
+.paper{position:absolute;inset:0;background:var(--paper);color:var(--ink);border-radius:5px 14px 14px 5px;overflow:hidden;box-shadow:inset 12px 0 18px #00000012,inset -2px 0 4px #00000012}
+.paper:before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:linear-gradient(90deg,#00000016,transparent);pointer-events:none}
+.pagecontent{height:100%;padding:clamp(24px,5vw,58px) clamp(28px,7vw,76px);overflow:hidden;white-space:normal;font-size:clamp(15px,1.65vw,18px);line-height:1.8;text-align:justify;overflow-wrap:anywhere}
+.pagecontent p{margin:0 0 1em}.pagecontent h1,.pagecontent h2,.pagecontent h3{text-align:center;line-height:1.35;margin:0 0 1.2em}
+.pageno{position:absolute;bottom:15px;left:0;right:0;text-align:center;color:#8b7d69;font:12px system-ui}
+.turn{animation:turn .38s ease}@keyframes turn{0%{transform:rotateY(0);opacity:1}45%{transform:rotateY(-75deg);opacity:.5}100%{transform:rotateY(0);opacity:1}}
+.controls{display:flex;justify-content:center;align-items:center;gap:12px;margin:18px auto 10px;font-family:system-ui,sans-serif}
+#counter{color:#bbb;min-width:100px;text-align:center;font-variant-numeric:tabular-nums}
+.progress{height:3px;background:#444;border-radius:9px;overflow:hidden;max-width:760px;margin:12px auto}.progress span{display:block;height:100%;width:0;background:var(--accent)}
+.bottom{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px auto;font-family:system-ui,sans-serif}
+.small{font-size:12px;color:#999;text-align:center;font-family:system-ui,sans-serif}
+#toc{display:none;position:fixed;inset:0;background:#0009;z-index:5}#tocbox{background:#222;color:#eee;width:min(360px,88vw);height:100%;padding:22px;overflow:auto}#tocbox h2{font:22px Georgia}#toclist button{display:block;width:100%;text-align:left;margin:6px 0}
+body.light{--bg:#e7e1d6}body.light .top{color:#24201a;border-color:#c8c0b3}body.light button{background:#fff;color:#24201a;border-color:#c8c0b3}body.light #counter{color:#555}body.light .small{color:#666}
+@media(max-width:600px){.stage{min-height:65vh}.book{height:calc(100dvh - 230px);min-height:390px}.pagecontent{padding:28px 30px 38px;font-size:15px;line-height:1.72}.side{display:none}.top{padding:0 12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">GUO & WANG <span style="color:#999;font-weight:400">/ READER</span></div><div class="tools"><button id="tocbtn" style="display:none">Daftar isi</button><button id="theme">☼</button></div></header>
+<main>
+<section class="welcome" id="welcome">
+  <div style="font-size:42px">📖</div><h1>Guo & Wang</h1><p>Reader mode · tampilan buku dengan pergantian halaman</p>
+  <label class="primary" for="file" style="display:inline-block;padding:13px 20px;border-radius:10px;cursor:pointer">Pilih file DOCX</label>
+  <input id="file" type="file" accept=".docx">
+  <p class="small" style="margin-top:18px">Pilih file terjemahan DOCX dari perangkatmu. Isi dokumen diproses di browser, tidak diunggah ke server.</p>
+  <p class="small">Tips: gunakan file DOCX lengkap agar semua bagian bisa dibaca.</p>
+</section>
+<section class="stage" id="stage">
+  <button class="side" id="prev" aria-label="Halaman sebelumnya">‹</button>
+  <div class="book"><div class="paper" id="paper"><div class="pagecontent" id="content"></div><div class="pageno" id="pageno"></div></div></div>
+  <button class="side" id="next" aria-label="Halaman berikutnya">›</button>
+</section>
+<div class="progress" id="progressbox" style="display:none"><span id="progress"></span></div>
+<div class="controls" id="controls" style="display:none"><button id="prev2">← Sebelumnya</button><span id="counter">1 / 1</span><button id="next2">Berikutnya →</button></div>
+<div class="bottom" id="bottom" style="display:none"><button id="fontminus">A−</button><button id="fontplus">A+</button><button id="back">Ganti file</button></div>
+<p class="small" id="hint" style="display:none">Pakai tombol panah kiri/kanan di keyboard atau geser halaman di layar.</p>
+</main>
+<div id="toc"><div id="tocbox"><button id="closetoc">Tutup ✕</button><h2>Daftar isi</h2><div id="toclist"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let pages=[],current=0,fontSize=18,paragraphs=[],startX=0;
+const pageSize=1450;
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function splitText(text){
+  const paras=text.replace(/\r/g,'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const out=[];let page=[];
+  for(const p of paras){
+    let chunks=[]; if(p.length>900){let rest=p;while(rest.length>900){let cut=rest.lastIndexOf(' ',900);if(cut<400)cut=900;chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim();}if(rest)chunks.push(rest);}else chunks=[p];
+    for(const chunk of chunks){const len=page.join(' ').length+chunk.length;if(len>pageSize&&page.length){out.push(page);page=[];}page.push(chunk);}
+  }
+  if(page.length)out.push(page);return out.length?out:[['Dokumen tidak berisi teks yang dapat dibaca.']];
+}
+function render(){
+ const p=pages[current]||[];
+ $('content').innerHTML=p.map((x,i)=>`<p>${esc(x)}</p>`).join('');
+ $('pageno').textContent=`— ${current+1} —`;
+ $('counter').textContent=`${current+1} / ${pages.length}`;
+ $('progress').style.width=`${(current+1)/pages.length*100}%`;
+ $('prev').disabled=$('prev2').disabled=current===0;
+ $('next').disabled=$('next2').disabled=current===pages.length-1;
+ $('content').style.fontSize=fontSize+'px';
+}
+function move(n){const next=current+n;if(next<0||next>=pages.length)return;current=next;$('paper').classList.remove('turn');void $('paper').offsetWidth;$('paper').classList.add('turn');render();}
+function makeToc(){
+ const headings=[];
+ pages.forEach((p,i)=>{const first=p[0]||'';if(first.length<90&&(/^(bab|chapter|prolog|epilog|kata pengantar|[0-9]+[.)])/i.test(first)))headings.push({i,title:first});});
+ $('toclist').innerHTML=headings.length?headings.map(h=>`<button data-page="${h.i}">${esc(h.title)}</button>`).join(''):'<p class="small">Daftar isi otomatis tidak ditemukan. Gunakan navigasi halaman.</p>';
+ $('toclist').querySelectorAll('button').forEach(b=>b.onclick=()=>{current=+b.dataset.page;render();$('toc').style.display='none';});
+}
+$('file').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('welcome').innerHTML='<h1>Memuat buku…</h1><p class="small">Sedang membaca dokumen di perangkatmu.</p>';
+ try{
+  if(!window.mammoth)throw new Error('Koneksi diperlukan sekali untuk memuat pembaca DOCX. Coba buka kembali saat internet aktif.');
+  const buf=await file.arrayBuffer();const result=await mammoth.extractRawText({arrayBuffer:buf});
+  pages=splitText(result.value);current=0;
+  $('welcome').style.display='none';$('stage').style.display='flex';$('controls').style.display='flex';$('bottom').style.display='flex';$('progressbox').style.display='block';$('hint').style.display='block';$('tocbtn').style.display='inline-block';
+  makeToc();render();
+ }catch(err){$('welcome').innerHTML=`<h1>File belum bisa dibuka</h1><p>${esc(err.message||'Terjadi kesalahan.')}</p><label class="primary" for="file" style="display:inline-block;padding:12px 18px;border-radius:10px;cursor:pointer">Coba lagi</label>`;}
+});
+$('prev').onclick=$('prev2').onclick=()=>move(-1);$('next').onclick=$('next2').onclick=()=>move(1);
+$('theme').onclick=()=>document.body.classList.toggle('light');
+$('fontplus').onclick=()=>{fontSize=Math.min(24,fontSize+1);render()};
+$('fontminus').onclick=()=>{fontSize=Math.max(13,fontSize-1);render()};
+$('tocbtn').onclick=()=>{$('toc').style.display='block'};$('closetoc').onclick=()=>{$('toc').style.display='none'};
+$('back').onclick=()=>location.reload();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);if(e.key==='Escape')$('toc').style.display='none';});
+$('paper').addEventListener('touchstart',e=>startX=e.changedTouches[0].clientX,{passive:true});
+$('paper').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45)move(dx<0?1:-1);},{passive:true});
+</script>
+</body></html>
